@@ -1,0 +1,43 @@
+package com.grapevine.backend.product;
+
+import com.grapevine.backend.product.dto.CreateProductRequest;
+import com.grapevine.backend.product.dto.ProductResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/products")
+@RequiredArgsConstructor
+public class ProductController {
+
+    private final ProductService productService;
+
+    @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'LOGISTICA')")
+    public ProductResponse create(
+            @RequestBody CreateProductRequest request
+    ) {
+
+        return productService.create(request);
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'CAJERO', 'VENDEDOR', 'LOGISTICA')")
+    public List<ProductResponse> findAll() {
+
+        return productService.findAll();
+    }
+
+    @PutMapping("/{id}/stock")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LOGISTICA')")
+    public ProductResponse updateStock(
+            @PathVariable Long id,
+            @RequestParam Integer stock
+    ) {
+
+        return productService.updateStock(id, stock);
+    }
+}

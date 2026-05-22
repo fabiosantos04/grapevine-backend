@@ -23,4 +23,29 @@ public class PurchaseController {
     public List<PurchaseResponse> findAll() {
         return purchaseService.findAll();
     }
+
+    @PatchMapping("/{id}/send")
+    public PurchaseResponse send(@PathVariable Long id) {
+        return purchaseService.updateStatus(id, PurchaseStatus.SENT);
+    }
+
+    @PatchMapping("/{id}/confirm")
+    public PurchaseResponse confirm(@PathVariable Long id) {
+        return purchaseService.updateStatus(id, PurchaseStatus.CONFIRMED);
+    }
+
+    @PatchMapping("/{id}/receive")
+    public PurchaseResponse receive(@PathVariable Long id) {
+        return purchaseService.updateStatus(id, PurchaseStatus.RECEIVED);
+    }
+
+    @PatchMapping("/{id}/pay")
+    public PurchaseResponse pay(@PathVariable Long id) {
+        return purchaseService.updateStatus(id, PurchaseStatus.PAID);
+    }
+
+    @PatchMapping("/{id}/cancel")
+    public PurchaseResponse cancel(@PathVariable Long id) {
+        return purchaseService.updateStatus(id, PurchaseStatus.CANCELLED);
+    }
 }

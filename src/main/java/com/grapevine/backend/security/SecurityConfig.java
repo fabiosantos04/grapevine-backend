@@ -57,6 +57,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/purchase-requests/**").authenticated()
                         .requestMatchers("/api/transfer-guides/**").authenticated()
                         .requestMatchers("/api/customers/**").authenticated()
+                        .requestMatchers("/api/profile/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .httpBasic(AbstractHttpConfigurer::disable)

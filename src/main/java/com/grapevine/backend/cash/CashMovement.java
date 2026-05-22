@@ -26,6 +26,13 @@ public class CashMovement {
 
     private BigDecimal amount;
 
+    @Column(name = "receipt_url", columnDefinition = "TEXT")
+    private String receiptUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private MovementStatus status;
+
     private LocalDateTime createdAt;
 
     @ManyToOne

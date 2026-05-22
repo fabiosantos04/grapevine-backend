@@ -2,7 +2,9 @@ package com.grapevine.backend.cash;
 
 import com.grapevine.backend.bank.BankAccountRepository;
 import com.grapevine.backend.cash.dto.*;
+import com.grapevine.backend.model.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -17,7 +19,6 @@ public class CashService {
     private final BankAccountRepository  bankAccountRepository;
 
     public CashRegisterResponse open(OpenCashRegisterRequest request) {
-
         cashRegisterRepository.findByStatus(CashRegisterStatus.OPEN).ifPresent(cash -> {
             throw new RuntimeException("Ya existe una caja abierta");
         });
@@ -33,7 +34,6 @@ public class CashService {
     }
 
     public CashRegisterResponse close(CloseCashRegisterRequest request) {
-
         CashRegister cashRegister = cashRegisterRepository.findByStatus(CashRegisterStatus.OPEN)
                 .orElseThrow(() -> new RuntimeException("No hay caja abierta"));
 
@@ -52,9 +52,13 @@ public class CashService {
     }
 
     public CashMovementResponse createMovement(CreateCashMovementRequest request) {
-
         CashRegister cashRegister = cashRegisterRepository.findByStatus(CashRegisterStatus.OPEN)
                 .orElseThrow(() -> new RuntimeException("No hay caja abierta"));
+
+        // Los egresos con comprobante quedan PENDING, el resto APPROVED
+        MovementStatus status = (request.getType() == MovementType.EXPENSE && request.getReceiptUrl() != null && !request.getReceiptUrl().isBlank())
+                ? MovementStatus.PENDING
+                : MovementStatus.APPROVED;
 
         if (request.getType() == MovementType.INCOME) {
             cashRegister.setCurrentBalance(cashRegister.getCurrentBalance().add(request.getAmount()));
@@ -66,25 +70,40 @@ public class CashService {
                 .type(request.getType())
                 .description(request.getDescription())
                 .amount(request.getAmount())
+                .receiptUrl(request.getReceiptUrl())
+                .status(status)
                 .createdAt(LocalDateTime.now())
                 .cashRegister(cashRegister)
                 .build();
 
-        CashMovement savedMovement = cashMovementRepository.save(movement);
-        cashRegister.getMovements().add(savedMovement);
+        CashMovement saved = cashMovementRepository.save(movement);
+        cashRegister.getMovements().add(saved);
         cashRegisterRepository.save(cashRegister);
 
-        return CashMovementResponse.builder()
-                .id(savedMovement.getId())
-                .type(savedMovement.getType())
-                .description(savedMovement.getDescription())
-                .amount(savedMovement.getAmount())
-                .createdAt(savedMovement.getCreatedAt())
-                .build();
+        return toMovementResponse(saved);
+    }
+
+    public CashMovementResponse updateMovementStatus(Long id, MovementStatus status) {
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if (user.getRole().name().equals("ADMIN") == false) {
+            throw new RuntimeException("Solo el administrador puede aprobar o rechazar rendiciones");
+        }
+
+        CashMovement movement = cashMovementRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Movimiento no encontrado"));
+
+        movement.setStatus(status);
+        return toMovementResponse(cashMovementRepository.save(movement));
+    }
+
+    public List<CashMovementResponse> getPendingMovements() {
+        return cashMovementRepository.findAll().stream()
+                .filter(m -> m.getStatus() == MovementStatus.PENDING)
+                .map(this::toMovementResponse)
+                .toList();
     }
 
     public CashRegisterResponse getCurrentCashRegister() {
-
         CashRegister cashRegister = cashRegisterRepository.findByStatus(CashRegisterStatus.OPEN)
                 .orElseThrow(() -> new RuntimeException("No hay caja abierta"));
 
@@ -92,15 +111,8 @@ public class CashService {
     }
 
     private CashRegisterResponse mapResponse(CashRegister cashRegister) {
-
         List<CashMovementResponse> movements = cashRegister.getMovements().stream()
-                .map(m -> CashMovementResponse.builder()
-                        .id(m.getId())
-                        .type(m.getType())
-                        .description(m.getDescription())
-                        .amount(m.getAmount())
-                        .createdAt(m.getCreatedAt())
-                        .build())
+                .map(this::toMovementResponse)
                 .toList();
 
         return CashRegisterResponse.builder()
@@ -112,6 +124,18 @@ public class CashService {
                 .openedAt(cashRegister.getOpenedAt())
                 .closedAt(cashRegister.getClosedAt())
                 .movements(movements)
+                .build();
+    }
+
+    private CashMovementResponse toMovementResponse(CashMovement m) {
+        return CashMovementResponse.builder()
+                .id(m.getId())
+                .type(m.getType())
+                .description(m.getDescription())
+                .amount(m.getAmount())
+                .receiptUrl(m.getReceiptUrl())
+                .status(m.getStatus())
+                .createdAt(m.getCreatedAt())
                 .build();
     }
 }

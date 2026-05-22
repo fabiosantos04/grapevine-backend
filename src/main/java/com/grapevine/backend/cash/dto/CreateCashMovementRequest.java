@@ -11,8 +11,7 @@ import java.math.BigDecimal;
 public class CreateCashMovementRequest {
 
     private MovementType type;
-
     private String description;
-
     private BigDecimal amount;
+    private String receiptUrl;
 }

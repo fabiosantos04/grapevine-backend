@@ -1,5 +1,6 @@
 package com.grapevine.backend.purchase.dto;
 
+import com.grapevine.backend.purchase.PurchaseStatus;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -14,6 +15,7 @@ public class PurchaseResponse {
     private Long id;
     private String supplierName;
     private String bankAccountName;
+    private PurchaseStatus status;
     private BigDecimal total;
     private LocalDateTime createdAt;
     private List<PurchaseItemResponse> items;

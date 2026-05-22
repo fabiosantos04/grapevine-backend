@@ -29,6 +29,10 @@ public class Purchase {
     @JoinColumn(name = "bank_account_id")
     private BankAccount bankAccount;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private PurchaseStatus status;
+
     private BigDecimal total;
 
     private LocalDateTime createdAt;

@@ -23,4 +23,9 @@ public class BankAccountController {
     public BankAccountResponse create(@RequestBody CreateBankAccountRequest request) {
         return bankAccountService.create(request);
     }
+
+    @PatchMapping("/{id}/toggle-active")
+    public BankAccountResponse toggleActive(@PathVariable Long id) {
+        return bankAccountService.toggleActive(id);
+    }
 }

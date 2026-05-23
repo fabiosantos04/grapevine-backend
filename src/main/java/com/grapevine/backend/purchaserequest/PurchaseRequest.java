@@ -36,5 +36,8 @@ public class PurchaseRequest {
     private PurchaseRequestStatus status;
 
     @Column(nullable = false)
+    private Boolean purchaseCreated;
+
+    @Column(nullable = false)
     private LocalDateTime createdAt;
 }

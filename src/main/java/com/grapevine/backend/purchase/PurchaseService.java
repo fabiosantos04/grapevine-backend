@@ -33,21 +33,18 @@ public class PurchaseService {
             bankAccount = bankAccountRepository.findById(request.getBankAccountId()).orElseThrow();
         }
 
+        Purchase purchase = new Purchase();
+        purchase.setSupplier(supplier);
+        purchase.setBankAccount(bankAccount);
+        purchase.setStatus(PurchaseStatus.DRAFT);
+        purchase.setCreatedAt(LocalDateTime.now());
+
         List<PurchaseDetail> details = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
 
-        Purchase purchase = Purchase.builder()
-                .supplier(supplier)
-                .bankAccount(bankAccount)
-                .status(PurchaseStatus.DRAFT)
-                .createdAt(LocalDateTime.now())
-                .build();
-
         for (PurchaseItemRequest item : request.getItems()) {
             Product product = productRepository.findById(item.getProductId()).orElseThrow();
-
             BigDecimal subtotal = item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
-
             details.add(PurchaseDetail.builder()
                     .purchase(purchase)
                     .product(product)
@@ -55,11 +52,51 @@ public class PurchaseService {
                     .price(item.getPrice())
                     .subtotal(subtotal)
                     .build());
-
             total = total.add(subtotal);
         }
 
         purchase.setDetails(details);
+        purchase.setTotal(total);
+
+        return toResponse(purchaseRepository.save(purchase));
+    }
+
+    public PurchaseResponse update(Long id, CreatePurchaseRequest request) {
+        Purchase purchase = purchaseRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Compra no encontrada"));
+
+        if (purchase.getStatus() != PurchaseStatus.DRAFT) {
+            throw new RuntimeException("Solo se pueden editar órdenes en borrador");
+        }
+
+        Supplier supplier = supplierRepository.findById(request.getSupplierId()).orElseThrow();
+        purchase.setSupplier(supplier);
+
+        if (request.getBankAccountId() != null) {
+            bankAccountRepository.findById(request.getBankAccountId())
+                    .ifPresent(purchase::setBankAccount);
+        } else {
+            purchase.setBankAccount(null);
+        }
+
+        purchase.getDetails().clear();
+        purchaseRepository.saveAndFlush(purchase);
+
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (PurchaseItemRequest item : request.getItems()) {
+            Product product = productRepository.findById(item.getProductId()).orElseThrow();
+            BigDecimal subtotal = item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+            purchase.getDetails().add(PurchaseDetail.builder()
+                    .purchase(purchase)
+                    .product(product)
+                    .quantity(item.getQuantity())
+                    .price(item.getPrice())
+                    .subtotal(subtotal)
+                    .build());
+            total = total.add(subtotal);
+        }
+
         purchase.setTotal(total);
 
         return toResponse(purchaseRepository.save(purchase));
@@ -77,7 +114,6 @@ public class PurchaseService {
 
         validateTransition(purchase.getStatus(), newStatus);
 
-        // Al recibir la mercadería se actualiza el stock
         if (newStatus == PurchaseStatus.RECEIVED) {
             for (PurchaseDetail detail : purchase.getDetails()) {
                 Product product = detail.getProduct();
@@ -86,7 +122,6 @@ public class PurchaseService {
             }
         }
 
-        // Al pagar se descuenta de la cuenta bancaria
         if (newStatus == PurchaseStatus.PAID && purchase.getBankAccount() != null) {
             BankAccount account = purchase.getBankAccount();
             account.setBalance(account.getBalance().subtract(purchase.getTotal()));

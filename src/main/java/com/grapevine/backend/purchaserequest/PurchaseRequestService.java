@@ -1,7 +1,6 @@
 package com.grapevine.backend.purchaserequest;
 
 import com.grapevine.backend.model.User;
-import com.grapevine.backend.model.enums.Role;
 import com.grapevine.backend.product.ProductRepository;
 import com.grapevine.backend.purchaserequest.dto.CreatePurchaseRequestDto;
 import com.grapevine.backend.purchaserequest.dto.PurchaseRequestResponse;
@@ -34,6 +33,7 @@ public class PurchaseRequestService {
                 .quantity(dto.getQuantity())
                 .justification(dto.getJustification())
                 .status(PurchaseRequestStatus.PENDING)
+                .purchaseCreated(false)
                 .createdAt(LocalDateTime.now())
                 .build();
 
@@ -41,23 +41,16 @@ public class PurchaseRequestService {
     }
 
     public PurchaseRequestResponse updateStatus(Long id, PurchaseRequestStatus status) {
-        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-
-        System.out.println("DEBUG - rol del usuario: " + user.getRole());
-        System.out.println("DEBUG - es ADMIN: " + (user.getRole() == Role.ADMIN));
-
-        if (user.getRole() != Role.ADMIN) {
-            throw new RuntimeException("Solo los administradores pueden aprobar o rechazar solicitudes");
-        }
-
         PurchaseRequest request = purchaseRequestRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Solicitud no encontrada"));
-
-        if (request.getStatus() != PurchaseRequestStatus.PENDING) {
-            throw new RuntimeException("Solo se pueden modificar solicitudes pendientes");
-        }
-
         request.setStatus(status);
+        return toResponse(purchaseRequestRepository.save(request));
+    }
+
+    public PurchaseRequestResponse markPurchaseCreated(Long id) {
+        PurchaseRequest request = purchaseRequestRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Solicitud no encontrada"));
+        request.setPurchaseCreated(true);
         return toResponse(purchaseRequestRepository.save(request));
     }
 
@@ -69,6 +62,7 @@ public class PurchaseRequestService {
                 .quantity(r.getQuantity())
                 .justification(r.getJustification())
                 .status(r.getStatus())
+                .purchaseCreated(r.getPurchaseCreated())
                 .createdAt(r.getCreatedAt())
                 .build();
     }

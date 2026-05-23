@@ -16,5 +16,6 @@ public class PurchaseRequestResponse {
     private Integer quantity;
     private String justification;
     private PurchaseRequestStatus status;
+    private Boolean purchaseCreated;
     private LocalDateTime createdAt;
 }

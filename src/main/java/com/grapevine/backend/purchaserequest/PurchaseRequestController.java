@@ -33,4 +33,9 @@ public class PurchaseRequestController {
     public PurchaseRequestResponse reject(@PathVariable Long id) {
         return purchaseRequestService.updateStatus(id, PurchaseRequestStatus.REJECTED);
     }
+
+    @PatchMapping("/{id}/purchase-created")
+    public PurchaseRequestResponse markPurchaseCreated(@PathVariable Long id) {
+        return purchaseRequestService.markPurchaseCreated(id);
+    }
 }

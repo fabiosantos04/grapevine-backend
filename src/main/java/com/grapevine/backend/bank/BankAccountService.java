@@ -32,6 +32,13 @@ public class BankAccountService {
         return toResponse(bankAccountRepository.save(account));
     }
 
+    public BankAccountResponse toggleActive(Long id) {
+        BankAccount account = bankAccountRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Cuenta bancaria no encontrada"));
+        account.setActive(!account.getActive());
+        return toResponse(bankAccountRepository.save(account));
+    }
+
     private BankAccountResponse toResponse(BankAccount a) {
         return BankAccountResponse.builder()
                 .id(a.getId())

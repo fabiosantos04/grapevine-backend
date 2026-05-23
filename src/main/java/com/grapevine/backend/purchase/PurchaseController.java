@@ -24,6 +24,11 @@ public class PurchaseController {
         return purchaseService.findAll();
     }
 
+    @PutMapping("/{id}")
+    public PurchaseResponse update(@PathVariable Long id, @RequestBody CreatePurchaseRequest request) {
+        return purchaseService.update(id, request);
+    }
+
     @PatchMapping("/{id}/send")
     public PurchaseResponse send(@PathVariable Long id) {
         return purchaseService.updateStatus(id, PurchaseStatus.SENT);

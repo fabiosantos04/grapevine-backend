@@ -1,6 +1,5 @@
 package com.grapevine.backend.cash;
 
-import com.grapevine.backend.model.User;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -8,6 +7,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+
+import com.grapevine.backend.user.User;
 
 @Entity
 @Table(name = "cash_registers")

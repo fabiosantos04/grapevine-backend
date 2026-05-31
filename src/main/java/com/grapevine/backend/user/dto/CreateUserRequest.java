@@ -1,6 +1,7 @@
-package com.grapevine.backend.dto.user;
+package com.grapevine.backend.user.dto;
 
-import com.grapevine.backend.model.enums.Role;
+import com.grapevine.backend.user.Role;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

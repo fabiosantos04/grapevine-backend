@@ -2,7 +2,8 @@ package com.grapevine.backend.cash;
 
 import com.grapevine.backend.bank.BankAccountRepository;
 import com.grapevine.backend.cash.dto.*;
-import com.grapevine.backend.model.User;
+import com.grapevine.backend.user.User;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;

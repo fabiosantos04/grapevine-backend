@@ -1,12 +1,10 @@
-package com.grapevine.backend.service;
+package com.grapevine.backend.user;
 
-import com.grapevine.backend.dto.user.CreateUserRequest;
-import com.grapevine.backend.dto.user.UpdateUserRequest;
-import com.grapevine.backend.dto.user.UserResponse;
 import com.grapevine.backend.email.EmailService;
-import com.grapevine.backend.model.User;
-import com.grapevine.backend.model.enums.Role;
-import com.grapevine.backend.repository.UserRepository;
+import com.grapevine.backend.user.dto.CreateUserRequest;
+import com.grapevine.backend.user.dto.UpdateUserRequest;
+import com.grapevine.backend.user.dto.UserResponse;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

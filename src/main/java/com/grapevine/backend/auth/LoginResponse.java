@@ -1,6 +1,7 @@
 package com.grapevine.backend.auth;
 
-import com.grapevine.backend.model.enums.Role;
+import com.grapevine.backend.user.Role;
+
 import lombok.Builder;
 import lombok.Data;
 

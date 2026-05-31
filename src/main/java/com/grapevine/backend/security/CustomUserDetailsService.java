@@ -1,7 +1,8 @@
 package com.grapevine.backend.security;
 
-import com.grapevine.backend.model.User;
-import com.grapevine.backend.repository.UserRepository;
+import com.grapevine.backend.user.User;
+import com.grapevine.backend.user.UserRepository;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.*;

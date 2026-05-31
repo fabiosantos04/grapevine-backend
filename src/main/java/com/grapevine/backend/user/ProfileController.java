@@ -1,14 +1,13 @@
-package com.grapevine.backend.controller;
+package com.grapevine.backend.user;
 
-import com.grapevine.backend.dto.user.ChangePasswordRequest;
-import com.grapevine.backend.dto.user.UpdateProfileRequest;
-import com.grapevine.backend.dto.user.UserResponse;
-import com.grapevine.backend.model.User;
-import com.grapevine.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+
+import com.grapevine.backend.user.dto.ChangePasswordRequest;
+import com.grapevine.backend.user.dto.UpdateProfileRequest;
+import com.grapevine.backend.user.dto.UserResponse;
 
 @RestController
 @RequestMapping("/api/profile")

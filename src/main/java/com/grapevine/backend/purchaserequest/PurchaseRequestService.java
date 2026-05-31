@@ -1,9 +1,10 @@
 package com.grapevine.backend.purchaserequest;
 
-import com.grapevine.backend.model.User;
 import com.grapevine.backend.product.ProductRepository;
 import com.grapevine.backend.purchaserequest.dto.CreatePurchaseRequestDto;
 import com.grapevine.backend.purchaserequest.dto.PurchaseRequestResponse;
+import com.grapevine.backend.user.User;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;

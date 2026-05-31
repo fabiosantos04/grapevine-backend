@@ -1,14 +1,14 @@
-package com.grapevine.backend.controller;
+package com.grapevine.backend.user;
 
-import com.grapevine.backend.dto.user.CreateUserRequest;
-import com.grapevine.backend.dto.user.UpdateUserRequest;
-import com.grapevine.backend.dto.user.UserResponse;
-import com.grapevine.backend.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import com.grapevine.backend.user.dto.CreateUserRequest;
+import com.grapevine.backend.user.dto.UpdateUserRequest;
+import com.grapevine.backend.user.dto.UserResponse;
 
 import java.util.List;
 

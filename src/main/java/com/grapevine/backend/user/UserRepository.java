@@ -1,6 +1,5 @@
-package com.grapevine.backend.repository;
+package com.grapevine.backend.user;
 
-import com.grapevine.backend.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

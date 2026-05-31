@@ -1,10 +1,10 @@
 package com.grapevine.backend.transfer;
 
-import com.grapevine.backend.model.User;
 import com.grapevine.backend.product.ProductRepository;
 import com.grapevine.backend.transfer.dto.CreateTransferGuideRequest;
 import com.grapevine.backend.transfer.dto.TransferGuideItemResponse;
 import com.grapevine.backend.transfer.dto.TransferGuideResponse;
+import com.grapevine.backend.user.User;
 import com.grapevine.backend.warehouse.WarehouseRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;

@@ -1,4 +1,4 @@
-package com.grapevine.backend.model.enums;
+package com.grapevine.backend.user;
 
 public enum Role {
 

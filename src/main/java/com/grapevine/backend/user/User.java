@@ -1,6 +1,5 @@
-package com.grapevine.backend.model;
+package com.grapevine.backend.user;
 
-import com.grapevine.backend.model.enums.Role;
 import jakarta.persistence.*;
 import lombok.*;
 

@@ -1,12 +1,13 @@
 package com.grapevine.backend.order;
 
-import com.grapevine.backend.model.User;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+
+import com.grapevine.backend.user.User;
 
 @Entity
 @Table(name = "orders")

@@ -1,7 +1,8 @@
 package com.grapevine.backend.security;
 
-import com.grapevine.backend.model.User;
-import com.grapevine.backend.repository.UserRepository;
+import com.grapevine.backend.user.User;
+import com.grapevine.backend.user.UserRepository;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

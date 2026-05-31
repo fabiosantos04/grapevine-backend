@@ -1,9 +1,10 @@
 package com.grapevine.backend.auth;
 
 import com.grapevine.backend.email.EmailService;
-import com.grapevine.backend.model.User;
-import com.grapevine.backend.repository.UserRepository;
 import com.grapevine.backend.security.JwtService;
+import com.grapevine.backend.user.User;
+import com.grapevine.backend.user.UserRepository;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

@@ -21,4 +21,12 @@ public class Warehouse {
     private String address;
 
     private Boolean active;
+
+    private String ubigeoCode;
+
+    private String department;
+
+    private String province;
+
+    private String district;
 }

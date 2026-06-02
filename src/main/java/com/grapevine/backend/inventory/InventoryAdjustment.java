@@ -1,6 +1,7 @@
 package com.grapevine.backend.inventory;
 
 import com.grapevine.backend.product.Product;
+import com.grapevine.backend.warehouse.Warehouse;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -21,6 +22,9 @@ public class InventoryAdjustment {
 
     @ManyToOne
     private Product product;
+
+    @ManyToOne
+    private Warehouse warehouse;
 
     private Integer previousStock;
 

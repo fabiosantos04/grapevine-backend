@@ -1,5 +1,9 @@
 package com.grapevine.backend.warehouse;
 
+import com.grapevine.backend.warehouse.dto.CreateWarehouseRequest;
+import com.grapevine.backend.warehouse.dto.UpdateWarehouseRequest;
+import com.grapevine.backend.warehouse.dto.WarehouseResponse;
+import com.grapevine.backend.warehouse_stock.WarehouseStockResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,16 +17,28 @@ public class WarehouseController {
     private final WarehouseService warehouseService;
 
     @PostMapping
-    public Warehouse create(
-            @RequestBody Warehouse warehouse
-    ) {
-
-        return warehouseService.create(warehouse);
+    public WarehouseResponse create(@RequestBody CreateWarehouseRequest request) {
+        return warehouseService.create(request);
     }
 
     @GetMapping
-    public List<Warehouse> findAll() {
-
+    public List<WarehouseResponse> findAll() {
         return warehouseService.findAll();
+    }
+
+    @PutMapping("/{id}")
+    public WarehouseResponse update(@PathVariable Long id,
+                                    @RequestBody UpdateWarehouseRequest request) {
+        return warehouseService.update(id, request);
+    }
+
+    @PatchMapping("/{id}/toggle-active")
+    public WarehouseResponse toggleActive(@PathVariable Long id) {
+        return warehouseService.toggleActive(id);
+    }
+
+    @GetMapping("/{id}/stock")
+    public List<WarehouseStockResponse> getStock(@PathVariable Long id) {
+        return warehouseService.getStock(id);
     }
 }

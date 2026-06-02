@@ -24,6 +24,10 @@ public class TransferGuide {
     @Column(nullable = false)
     private TransferType type;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TransferGuideStatus status;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "origin_warehouse_id")
     private Warehouse originWarehouse;
@@ -39,6 +43,13 @@ public class TransferGuide {
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
+
+    private LocalDateTime updatedAt;
+
+    // Incidencia
+    private String  incidentReason;
+    private String  incidentEvidenceUrl;
+    private Boolean stockRecoverable;
 
     @OneToMany(mappedBy = "guide", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TransferGuideItem> items;

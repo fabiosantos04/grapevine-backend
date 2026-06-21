@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public interface OrderRepository
         extends JpaRepository<Order, Long> {
@@ -24,4 +25,8 @@ public interface OrderRepository
             LocalDateTime start,
             LocalDateTime end
     );
+
+    List<Order> findByCustomerDocumentOrderByCreatedAtDesc(String customerDocument);
+
+    List<Order> findAllByOrderByCreatedAtDesc();
 }

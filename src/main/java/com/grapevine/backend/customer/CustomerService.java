@@ -2,6 +2,7 @@ package com.grapevine.backend.customer;
 
 import com.grapevine.backend.customer.dto.CreateCustomerRequest;
 import com.grapevine.backend.customer.dto.CustomerResponse;
+import com.grapevine.backend.customer.dto.UpdateCustomerRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -32,6 +33,28 @@ public class CustomerService {
                 .build();
 
         return toResponse(customerRepository.save(customer));
+    }
+
+    public CustomerResponse update(Long id, UpdateCustomerRequest request) {
+        Customer c = customerRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
+
+        if (request.getRazonSocial()   != null) c.setRazonSocial(request.getRazonSocial());
+        if (request.getTipoDocumento() != null) c.setTipoDocumento(request.getTipoDocumento());
+        if (request.getDocumento()     != null) c.setDocumento(request.getDocumento());
+        if (request.getContacto()      != null) c.setContacto(request.getContacto());
+        if (request.getTelefono()      != null) c.setTelefono(request.getTelefono());
+        if (request.getEmail()         != null) c.setEmail(request.getEmail());
+        if (request.getSegmento()      != null) c.setSegmento(request.getSegmento());
+
+        return toResponse(customerRepository.save(c));
+    }
+
+    public CustomerResponse toggleActive(Long id) {
+        Customer c = customerRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
+        c.setActive(!c.getActive());
+        return toResponse(customerRepository.save(c));
     }
 
     private CustomerResponse toResponse(Customer c) {

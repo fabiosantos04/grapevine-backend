@@ -2,6 +2,7 @@ package com.grapevine.backend.customer;
 
 import com.grapevine.backend.customer.dto.CreateCustomerRequest;
 import com.grapevine.backend.customer.dto.CustomerResponse;
+import com.grapevine.backend.customer.dto.UpdateCustomerRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,5 +23,16 @@ public class CustomerController {
     @PostMapping
     public CustomerResponse create(@RequestBody CreateCustomerRequest request) {
         return customerService.create(request);
+    }
+
+    @PutMapping("/{id}")
+    public CustomerResponse update(@PathVariable Long id,
+                                   @RequestBody UpdateCustomerRequest request) {
+        return customerService.update(id, request);
+    }
+
+    @PatchMapping("/{id}/toggle-active")
+    public CustomerResponse toggleActive(@PathVariable Long id) {
+        return customerService.toggleActive(id);
     }
 }

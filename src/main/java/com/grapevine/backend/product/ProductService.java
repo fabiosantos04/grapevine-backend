@@ -70,4 +70,10 @@ public class ProductService {
                 .active(product.getActive())
                 .build();
     }
+
+    public ProductResponse findById(Long id) {
+    Product product = productRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Producto no encontrado"));
+    return mapToResponse(product);
+    }
 }

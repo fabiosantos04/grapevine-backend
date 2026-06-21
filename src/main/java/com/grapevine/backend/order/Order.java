@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.grapevine.backend.user.User;
+import com.grapevine.backend.warehouse.Warehouse;
 
 @Entity
 @Table(name = "orders")
@@ -33,9 +34,17 @@ public class Order {
 
     private LocalDateTime createdAt;
 
+    private String cancelReason;
+
+    private LocalDateTime cancelledAt;
+
     @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;
+
+    @ManyToOne
+    @JoinColumn(name = "warehouse_id")
+    private Warehouse warehouse;
 
     @OneToMany(
             mappedBy = "order",

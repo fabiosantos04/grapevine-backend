@@ -13,5 +13,7 @@ public class CreateOrderRequest {
 
     private String customerDocument;
 
+    private Long warehouseId;
+
     private List<CreateOrderItemRequest> items;
 }

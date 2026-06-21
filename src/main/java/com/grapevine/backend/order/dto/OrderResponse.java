@@ -18,11 +18,17 @@ public class OrderResponse {
 
     private String customerDocument;
 
+    private String warehouseName;
+
     private BigDecimal total;
 
     private OrderStatus status;
 
     private LocalDateTime createdAt;
+
+    private String cancelReason;
+
+    private LocalDateTime cancelledAt;
 
     private List<OrderDetailResponse> details;
 }

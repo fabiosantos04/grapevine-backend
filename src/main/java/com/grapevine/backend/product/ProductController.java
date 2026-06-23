@@ -16,25 +16,25 @@ public class ProductController {
     private final ProductService productService;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'LOGISTICA')")
+    @PreAuthorize("hasAnyRole('LOGISTICA', 'SOFTWARE_ENGINEER')")
     public ProductResponse create(@RequestBody CreateProductRequest request) {
         return productService.create(request);
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'CAJERO', 'VENDEDOR', 'LOGISTICA')")
+    @PreAuthorize("hasAnyRole('CAJERO', 'VENDEDOR', 'LOGISTICA', 'SOFTWARE_ENGINEER')")
     public List<ProductResponse> findAll() {
         return productService.findAll();
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'CAJERO', 'VENDEDOR', 'LOGISTICA')")
+    @PreAuthorize("hasAnyRole('CAJERO', 'VENDEDOR', 'LOGISTICA', 'SOFTWARE_ENGINEER')")
     public ProductResponse findById(@PathVariable Long id) {
         return productService.findById(id);
     }
 
     @PutMapping("/{id}/stock")
-    @PreAuthorize("hasAnyRole('ADMIN', 'LOGISTICA')")
+    @PreAuthorize("hasAnyRole('LOGISTICA', 'SOFTWARE_ENGINEER')")
     public ProductResponse updateStock(@PathVariable Long id,
                                        @RequestParam Integer stock) {
         return productService.updateStock(id, stock);

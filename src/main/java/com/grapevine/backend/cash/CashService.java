@@ -2,6 +2,7 @@ package com.grapevine.backend.cash;
 
 import com.grapevine.backend.bank.BankAccountRepository;
 import com.grapevine.backend.cash.dto.*;
+import com.grapevine.backend.user.Role;
 import com.grapevine.backend.user.User;
 
 import lombok.RequiredArgsConstructor;
@@ -86,7 +87,7 @@ public class CashService {
 
     public CashMovementResponse updateMovementStatus(Long id, MovementStatus status) {
         User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        if (user.getRole().name().equals("ADMIN") == false) {
+        if (user.getRole() != Role.ADMIN && user.getRole() != Role.SOFTWARE_ENGINEER) {
             throw new RuntimeException("Solo el administrador puede aprobar o rechazar rendiciones");
         }
 

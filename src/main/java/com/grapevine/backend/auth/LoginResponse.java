@@ -10,6 +10,7 @@ import lombok.Data;
 public class LoginResponse {
 
     private String token;
+    private String refreshToken;
     private Long id;
     private String fullName;
     private String email;

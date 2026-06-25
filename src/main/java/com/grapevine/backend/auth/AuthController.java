@@ -15,6 +15,11 @@ public class AuthController {
         return authService.login(request);
     }
 
+    @PostMapping("/refresh")
+    public LoginResponse refresh(@RequestBody TokenRefreshRequest request) {
+        return authService.refresh(request);
+    }
+
     @PostMapping("/forgot-password")
     public void forgotPassword(@RequestBody ForgotPasswordRequest request) {
         authService.forgotPassword(request.getEmail());

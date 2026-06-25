@@ -28,10 +28,41 @@ public class AuthService {
             throw new RuntimeException("Invalid credentials");
         }
 
-        String token = jwtService.generateToken(user.getEmail());
+        String token        = jwtService.generateToken(user.getEmail());
+        String refreshToken = jwtService.generateRefreshToken(user.getEmail());
 
         return LoginResponse.builder()
                 .token(token)
+                .refreshToken(refreshToken)
+                .id(user.getId())
+                .fullName(user.getFullName())
+                .email(user.getEmail())
+                .role(user.getRole())
+                .mustChangePassword(user.getMustChangePassword())
+                .build();
+    }
+
+    public LoginResponse refresh(TokenRefreshRequest request) {
+        String refreshToken = request.getRefreshToken();
+
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new RuntimeException("Refresh token requerido");
+        }
+
+        if (jwtService.isTokenExpired(refreshToken)) {
+            throw new RuntimeException("Refresh token expirado");
+        }
+
+        String email      = jwtService.extractEmail(refreshToken);
+        String newToken   = jwtService.generateToken(email);
+        String newRefresh = jwtService.generateRefreshToken(email);
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+
+        return LoginResponse.builder()
+                .token(newToken)
+                .refreshToken(newRefresh)
                 .id(user.getId())
                 .fullName(user.getFullName())
                 .email(user.getEmail())

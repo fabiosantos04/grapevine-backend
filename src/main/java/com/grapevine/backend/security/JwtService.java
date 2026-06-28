@@ -3,6 +3,7 @@ package com.grapevine.backend.security;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.security.Key;
@@ -11,12 +12,12 @@ import java.util.Date;
 @Service
 public class JwtService {
 
-    private static final String SECRET_KEY =
-            "grapevine_super_secret_key_grapevine_super_secret_key";
+    private final Key key;
 
-    private final Key key = Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
+    public JwtService(@Value("${jwt.secret}") String secret) {
+        this.key = Keys.hmacShaKeyFor(secret.getBytes());
+    }
 
-    // Access token: 30 minutos
     public String generateToken(String email) {
         return Jwts.builder()
                 .subject(email)
@@ -26,7 +27,6 @@ public class JwtService {
                 .compact();
     }
 
-    // Refresh token: 8 horas (jornada laboral)
     public String generateRefreshToken(String email) {
         return Jwts.builder()
                 .subject(email)

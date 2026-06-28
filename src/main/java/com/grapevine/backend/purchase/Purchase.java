@@ -2,6 +2,7 @@ package com.grapevine.backend.purchase;
 
 import com.grapevine.backend.bank.BankAccount;
 import com.grapevine.backend.supplier.Supplier;
+import com.grapevine.backend.warehouse.Warehouse;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -28,6 +29,10 @@ public class Purchase {
     @ManyToOne
     @JoinColumn(name = "bank_account_id")
     private BankAccount bankAccount;
+
+    @ManyToOne
+    @JoinColumn(name = "warehouse_id")
+    private Warehouse warehouse;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

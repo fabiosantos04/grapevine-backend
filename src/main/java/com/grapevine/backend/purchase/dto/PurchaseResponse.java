@@ -15,6 +15,7 @@ public class PurchaseResponse {
     private Long id;
     private String supplierName;
     private String bankAccountName;
+    private String warehouseName;
     private PurchaseStatus status;
     private BigDecimal total;
     private LocalDateTime createdAt;

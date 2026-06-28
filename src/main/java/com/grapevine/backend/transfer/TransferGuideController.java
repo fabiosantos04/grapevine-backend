@@ -4,6 +4,7 @@ import com.grapevine.backend.transfer.dto.CreateTransferGuideRequest;
 import com.grapevine.backend.transfer.dto.IncidentRequest;
 import com.grapevine.backend.transfer.dto.TransferGuideResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,6 +33,20 @@ public class TransferGuideController {
     @PreAuthorize("hasAnyRole('LOGISTICA', 'SOFTWARE_ENGINEER')")
     public TransferGuideResponse create(@RequestBody CreateTransferGuideRequest request) {
         return transferGuideService.create(request);
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('LOGISTICA', 'SOFTWARE_ENGINEER')")
+    public TransferGuideResponse update(@PathVariable Long id,
+                                        @RequestBody CreateTransferGuideRequest request) {
+        return transferGuideService.update(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('LOGISTICA', 'SOFTWARE_ENGINEER')")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        transferGuideService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/prepare")

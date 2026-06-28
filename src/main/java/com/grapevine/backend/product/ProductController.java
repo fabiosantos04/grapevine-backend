@@ -2,6 +2,7 @@ package com.grapevine.backend.product;
 
 import com.grapevine.backend.product.dto.CreateProductRequest;
 import com.grapevine.backend.product.dto.ProductResponse;
+import com.grapevine.backend.product.dto.UpdateProductRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -33,10 +34,23 @@ public class ProductController {
         return productService.findById(id);
     }
 
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('LOGISTICA', 'SOFTWARE_ENGINEER')")
+    public ProductResponse update(@PathVariable Long id,
+                                  @RequestBody UpdateProductRequest request) {
+        return productService.update(id, request);
+    }
+
     @PutMapping("/{id}/stock")
     @PreAuthorize("hasAnyRole('LOGISTICA', 'SOFTWARE_ENGINEER')")
     public ProductResponse updateStock(@PathVariable Long id,
                                        @RequestParam Integer stock) {
         return productService.updateStock(id, stock);
+    }
+
+    @PatchMapping("/{id}/toggle-active")
+    @PreAuthorize("hasAnyRole('LOGISTICA', 'SOFTWARE_ENGINEER')")
+    public ProductResponse toggleActive(@PathVariable Long id) {
+        return productService.toggleActive(id);
     }
 }

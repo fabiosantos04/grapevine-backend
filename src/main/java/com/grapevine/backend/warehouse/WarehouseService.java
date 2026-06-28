@@ -1,5 +1,6 @@
 package com.grapevine.backend.warehouse;
 
+import com.grapevine.backend.audit.AuditLogService;
 import com.grapevine.backend.warehouse.dto.CreateWarehouseRequest;
 import com.grapevine.backend.warehouse.dto.UpdateWarehouseRequest;
 import com.grapevine.backend.warehouse.dto.WarehouseResponse;
@@ -16,6 +17,7 @@ public class WarehouseService {
 
     private final WarehouseRepository     warehouseRepository;
     private final WarehouseStockRepository warehouseStockRepository;
+    private final AuditLogService          auditLogService;
 
     public WarehouseResponse create(CreateWarehouseRequest request) {
         Warehouse w = Warehouse.builder()
@@ -27,7 +29,11 @@ public class WarehouseService {
                 .district(request.getDistrict())
                 .active(true)
                 .build();
-        return toResponse(warehouseRepository.save(w));
+        Warehouse saved = warehouseRepository.save(w);
+
+        auditLogService.record("ALMACEN_CREADO", "Almacén creado: " + saved.getName());
+
+        return toResponse(saved);
     }
 
     public List<WarehouseResponse> findAll() {
@@ -43,14 +49,24 @@ public class WarehouseService {
         if (request.getDepartment() != null) w.setDepartment(request.getDepartment());
         if (request.getProvince()   != null) w.setProvince(request.getProvince());
         if (request.getDistrict()   != null) w.setDistrict(request.getDistrict());
-        return toResponse(warehouseRepository.save(w));
+
+        Warehouse saved = warehouseRepository.save(w);
+
+        auditLogService.record("ALMACEN_ACTUALIZADO", "Almacén actualizado: " + saved.getName());
+
+        return toResponse(saved);
     }
 
     public WarehouseResponse toggleActive(Long id) {
         Warehouse w = warehouseRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Almacén no encontrado"));
         w.setActive(!w.getActive());
-        return toResponse(warehouseRepository.save(w));
+        Warehouse saved = warehouseRepository.save(w);
+
+        auditLogService.record("ALMACEN_" + (saved.getActive() ? "HABILITADO" : "INHABILITADO"),
+                "Almacén: " + saved.getName());
+
+        return toResponse(saved);
     }
 
     public List<WarehouseStockResponse> getStock(Long id) {

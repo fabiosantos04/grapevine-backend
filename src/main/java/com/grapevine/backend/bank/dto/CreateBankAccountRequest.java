@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 @Setter
 public class CreateBankAccountRequest {
 
+    private String accountName;
     private String bank;
     private String accountNumber;
     private AccountType type;

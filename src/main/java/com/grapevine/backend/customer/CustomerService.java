@@ -1,5 +1,6 @@
 package com.grapevine.backend.customer;
 
+import com.grapevine.backend.audit.AuditLogService;
 import com.grapevine.backend.customer.dto.CreateCustomerRequest;
 import com.grapevine.backend.customer.dto.CustomerResponse;
 import com.grapevine.backend.customer.dto.UpdateCustomerRequest;
@@ -13,6 +14,7 @@ import java.util.List;
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
+    private final AuditLogService    auditLogService;
 
     public List<CustomerResponse> findAll() {
         return customerRepository.findAll().stream()
@@ -32,7 +34,11 @@ public class CustomerService {
                 .active(true)
                 .build();
 
-        return toResponse(customerRepository.save(customer));
+        Customer saved = customerRepository.save(customer);
+
+        auditLogService.record("CLIENTE_CREADO", "Cliente creado: " + saved.getRazonSocial());
+
+        return toResponse(saved);
     }
 
     public CustomerResponse update(Long id, UpdateCustomerRequest request) {
@@ -47,14 +53,23 @@ public class CustomerService {
         if (request.getEmail()         != null) c.setEmail(request.getEmail());
         if (request.getSegmento()      != null) c.setSegmento(request.getSegmento());
 
-        return toResponse(customerRepository.save(c));
+        Customer saved = customerRepository.save(c);
+
+        auditLogService.record("CLIENTE_ACTUALIZADO", "Cliente actualizado: " + saved.getRazonSocial());
+
+        return toResponse(saved);
     }
 
     public CustomerResponse toggleActive(Long id) {
         Customer c = customerRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
         c.setActive(!c.getActive());
-        return toResponse(customerRepository.save(c));
+        Customer saved = customerRepository.save(c);
+
+        auditLogService.record("CLIENTE_" + (saved.getActive() ? "HABILITADO" : "INHABILITADO"),
+                "Cliente: " + saved.getRazonSocial());
+
+        return toResponse(saved);
     }
 
     private CustomerResponse toResponse(Customer c) {

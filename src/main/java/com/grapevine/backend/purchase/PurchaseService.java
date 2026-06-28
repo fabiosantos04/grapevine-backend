@@ -1,6 +1,5 @@
 package com.grapevine.backend.purchase;
 
-import com.grapevine.backend.audit.AuditLogService;
 import com.grapevine.backend.bank.BankAccount;
 import com.grapevine.backend.bank.BankAccountRepository;
 import com.grapevine.backend.product.Product;
@@ -8,10 +7,16 @@ import com.grapevine.backend.product.ProductRepository;
 import com.grapevine.backend.purchase.dto.*;
 import com.grapevine.backend.supplier.Supplier;
 import com.grapevine.backend.supplier.SupplierRepository;
+import com.grapevine.backend.warehouse.Warehouse;
+import com.grapevine.backend.warehouse.WarehouseRepository;
+import com.grapevine.backend.warehouse_stock.WarehouseStock;
+import com.grapevine.backend.warehouse_stock.WarehouseStockRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,11 +26,14 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PurchaseService {
 
-    private final PurchaseRepository    purchaseRepository;
-    private final ProductRepository     productRepository;
-    private final SupplierRepository    supplierRepository;
-    private final BankAccountRepository bankAccountRepository;
-    private final AuditLogService       auditLogService;
+    private static final BigDecimal USD_EXCHANGE_RATE = new BigDecimal("3.41");
+
+    private final PurchaseRepository       purchaseRepository;
+    private final ProductRepository        productRepository;
+    private final SupplierRepository       supplierRepository;
+    private final BankAccountRepository    bankAccountRepository;
+    private final WarehouseRepository      warehouseRepository;
+    private final WarehouseStockRepository warehouseStockRepository;
 
     public PurchaseResponse create(CreatePurchaseRequest request) {
         Supplier supplier = supplierRepository.findById(request.getSupplierId()).orElseThrow();
@@ -35,9 +43,15 @@ public class PurchaseService {
             bankAccount = bankAccountRepository.findById(request.getBankAccountId()).orElseThrow();
         }
 
+        Warehouse warehouse = null;
+        if (request.getWarehouseId() != null) {
+            warehouse = warehouseRepository.findById(request.getWarehouseId()).orElseThrow();
+        }
+
         Purchase purchase = new Purchase();
         purchase.setSupplier(supplier);
         purchase.setBankAccount(bankAccount);
+        purchase.setWarehouse(warehouse);
         purchase.setStatus(PurchaseStatus.DRAFT);
         purchase.setCreatedAt(LocalDateTime.now());
 
@@ -60,12 +74,7 @@ public class PurchaseService {
         purchase.setDetails(details);
         purchase.setTotal(total);
 
-        Purchase saved = purchaseRepository.save(purchase);
-
-        auditLogService.record("COMPRA_CREADA",
-                "Compra #" + saved.getId() + " a " + supplier.getName() + " por S/ " + saved.getTotal());
-
-        return toResponse(saved);
+        return toResponse(purchaseRepository.save(purchase));
     }
 
     public PurchaseResponse update(Long id, CreatePurchaseRequest request) {
@@ -84,6 +93,13 @@ public class PurchaseService {
                     .ifPresent(purchase::setBankAccount);
         } else {
             purchase.setBankAccount(null);
+        }
+
+        if (request.getWarehouseId() != null) {
+            warehouseRepository.findById(request.getWarehouseId())
+                    .ifPresent(purchase::setWarehouse);
+        } else {
+            purchase.setWarehouse(null);
         }
 
         purchase.getDetails().clear();
@@ -115,6 +131,7 @@ public class PurchaseService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
     public PurchaseResponse updateStatus(Long id, PurchaseStatus newStatus) {
         Purchase purchase = purchaseRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Compra no encontrada"));
@@ -122,26 +139,49 @@ public class PurchaseService {
         validateTransition(purchase.getStatus(), newStatus);
 
         if (newStatus == PurchaseStatus.RECEIVED) {
+
+            if (purchase.getWarehouse() == null) {
+                throw new RuntimeException("Debes asignar un almacén de destino antes de recibir la compra");
+            }
+
+            Warehouse warehouse = purchase.getWarehouse();
+
             for (PurchaseDetail detail : purchase.getDetails()) {
                 Product product = detail.getProduct();
-                product.setStock(product.getStock() + detail.getQuantity());
+
+                WarehouseStock ws = warehouseStockRepository
+                        .findByWarehouseAndProduct(warehouse, product)
+                        .orElse(WarehouseStock.builder()
+                                .warehouse(warehouse)
+                                .product(product)
+                                .stock(0)
+                                .build());
+
+                ws.setStock(ws.getStock() + detail.getQuantity());
+                warehouseStockRepository.save(ws);
+
+                Integer totalStock = warehouseStockRepository.sumStockByProduct(product);
+                product.setStock(totalStock != null ? totalStock : 0);
                 productRepository.save(product);
             }
         }
 
         if (newStatus == PurchaseStatus.PAID && purchase.getBankAccount() != null) {
             BankAccount account = purchase.getBankAccount();
-            account.setBalance(account.getBalance().subtract(purchase.getTotal()));
+            BigDecimal amountToDeduct = convertToAccountCurrency(purchase.getTotal(), account.getCurrency());
+            account.setBalance(account.getBalance().subtract(amountToDeduct));
             bankAccountRepository.save(account);
         }
 
         purchase.setStatus(newStatus);
-        Purchase saved = purchaseRepository.save(purchase);
+        return toResponse(purchaseRepository.save(purchase));
+    }
 
-        auditLogService.record("COMPRA_" + newStatus,
-                "Compra #" + saved.getId() + " cambió a estado " + newStatus);
-
-        return toResponse(saved);
+    private BigDecimal convertToAccountCurrency(BigDecimal amountInSoles, String accountCurrency) {
+        if ("USD".equalsIgnoreCase(accountCurrency)) {
+            return amountInSoles.divide(USD_EXCHANGE_RATE, 2, RoundingMode.HALF_UP);
+        }
+        return amountInSoles;
     }
 
     private void validateTransition(PurchaseStatus current, PurchaseStatus next) {
@@ -158,13 +198,21 @@ public class PurchaseService {
         );
     }
 
+    private String buildAccountLabel(BankAccount account) {
+        String base = account.getBank() + " - " + account.getAccountNumber();
+        return account.getAccountName() != null && !account.getAccountName().isBlank()
+                ? account.getAccountName() + " (" + base + ")"
+                : base;
+    }
+
     private PurchaseResponse toResponse(Purchase p) {
         return PurchaseResponse.builder()
                 .id(p.getId())
                 .supplierName(p.getSupplier() != null ? p.getSupplier().getName() : "—")
                 .bankAccountName(p.getBankAccount() != null
-                        ? p.getBankAccount().getBank() + " - " + p.getBankAccount().getAccountNumber()
+                        ? buildAccountLabel(p.getBankAccount())
                         : "Sin cuenta asignada")
+                .warehouseName(p.getWarehouse() != null ? p.getWarehouse().getName() : "Sin almacén asignado")
                 .status(p.getStatus())
                 .total(p.getTotal())
                 .createdAt(p.getCreatedAt())

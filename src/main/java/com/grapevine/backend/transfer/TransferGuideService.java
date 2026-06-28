@@ -1,5 +1,6 @@
 package com.grapevine.backend.transfer;
 
+import com.grapevine.backend.audit.AuditLogService;
 import com.grapevine.backend.product.ProductRepository;
 import com.grapevine.backend.transfer.TransferGuideStatus;
 import com.grapevine.backend.transfer.TransferType;
@@ -25,6 +26,7 @@ public class TransferGuideService {
     private final ProductRepository        productRepository;
     private final WarehouseRepository      warehouseRepository;
     private final WarehouseStockRepository warehouseStockRepository;
+    private final AuditLogService auditLogService;
 
     public List<TransferGuideResponse> findAll() {
         return transferGuideRepository.findAllByOrderByCreatedAtDesc()
@@ -65,10 +67,52 @@ public class TransferGuideService {
             guide.setItems(items);
         }
 
-        return toResponse(transferGuideRepository.save(guide));
+        TransferGuide saved = transferGuideRepository.save(guide);
+        auditLogService.record("GUIA_CREADA", "Guía #" + saved.getId() + " (" + saved.getType() + ")");
+        return toResponse(saved);
     }
 
-    // BORRADOR → PREPARANDO
+    @Transactional
+    public TransferGuideResponse update(Long id, CreateTransferGuideRequest request) {
+        TransferGuide g = getOrThrow(id);
+        assertStatus(g, TransferGuideStatus.BORRADOR);
+
+        g.setType(request.getType());
+        g.setOriginWarehouse(request.getOriginWarehouseId() != null
+                ? warehouseRepository.findById(request.getOriginWarehouseId()).orElse(null)
+                : null);
+        g.setDestinationWarehouse(request.getDestinationWarehouseId() != null
+                ? warehouseRepository.findById(request.getDestinationWarehouseId()).orElse(null)
+                : null);
+        g.setDescription(request.getDescription());
+        g.setUpdatedAt(LocalDateTime.now());
+
+        g.getItems().clear();
+
+        if (request.getItems() != null) {
+            List<TransferGuideItem> items = request.getItems().stream()
+                    .map(i -> TransferGuideItem.builder()
+                            .guide(g)
+                            .product(productRepository.findById(i.getProductId())
+                                    .orElseThrow(() -> new RuntimeException("Producto no encontrado")))
+                            .quantity(i.getQuantity())
+                            .build())
+                    .toList();
+            g.getItems().addAll(items);
+        }
+
+        TransferGuide saved = transferGuideRepository.save(g);
+        auditLogService.record("GUIA_ACTUALIZADA", "Guía #" + saved.getId() + " editada");
+        return toResponse(saved);
+    }
+
+    public void delete(Long id) {
+        TransferGuide g = getOrThrow(id);
+        assertStatus(g, TransferGuideStatus.BORRADOR);
+        auditLogService.record("GUIA_ELIMINADA", "Guía #" + g.getId() + " eliminada");
+        transferGuideRepository.delete(g);
+    }
+
     public TransferGuideResponse prepare(Long id) {
         TransferGuide g = getOrThrow(id);
         assertStatus(g, TransferGuideStatus.BORRADOR);
@@ -77,7 +121,6 @@ public class TransferGuideService {
         return toResponse(transferGuideRepository.save(g));
     }
 
-    // PREPARANDO → EN_TRANSITO  (descuenta stock del origen)
     @Transactional
     public TransferGuideResponse dispatch(Long id) {
         TransferGuide g = getOrThrow(id);
@@ -89,10 +132,10 @@ public class TransferGuideService {
 
         g.setStatus(TransferGuideStatus.EN_TRANSITO);
         g.setUpdatedAt(LocalDateTime.now());
+        auditLogService.record("GUIA_" + g.getStatus(), "Guía #" + g.getId() + " → " + g.getStatus());
         return toResponse(transferGuideRepository.save(g));
     }
 
-    // EN_TRANSITO / INCIDENCIA → ENTREGADO  (agrega stock al destino)
     @Transactional
     public TransferGuideResponse deliver(Long id) {
         TransferGuide g = getOrThrow(id);
@@ -107,10 +150,10 @@ public class TransferGuideService {
 
         g.setStatus(TransferGuideStatus.ENTREGADO);
         g.setUpdatedAt(LocalDateTime.now());
+        auditLogService.record("GUIA_" + g.getStatus(), "Guía #" + g.getId() + " → " + g.getStatus());
         return toResponse(transferGuideRepository.save(g));
     }
 
-    // EN_TRANSITO → INCIDENCIA
     public TransferGuideResponse reportIncident(Long id, IncidentRequest request) {
         TransferGuide g = getOrThrow(id);
         assertStatus(g, TransferGuideStatus.EN_TRANSITO);
@@ -119,19 +162,19 @@ public class TransferGuideService {
         g.setIncidentEvidenceUrl(request.getEvidenceUrl());
         g.setStockRecoverable(request.getStockRecoverable());
         g.setUpdatedAt(LocalDateTime.now());
+        auditLogService.record("GUIA_" + g.getStatus(), "Guía #" + g.getId() + " → " + g.getStatus());
         return toResponse(transferGuideRepository.save(g));
     }
 
-    // INCIDENCIA → EN_TRANSITO  (se retoma)
     public TransferGuideResponse resume(Long id) {
         TransferGuide g = getOrThrow(id);
         assertStatus(g, TransferGuideStatus.INCIDENCIA);
         g.setStatus(TransferGuideStatus.EN_TRANSITO);
         g.setUpdatedAt(LocalDateTime.now());
+        auditLogService.record("GUIA_" + g.getStatus(), "Guía #" + g.getId() + " → " + g.getStatus());
         return toResponse(transferGuideRepository.save(g));
     }
 
-    // INCIDENCIA → CANCELADO  (repone stock si stockRecoverable = true)
     @Transactional
     public TransferGuideResponse cancel(Long id) {
         TransferGuide g = getOrThrow(id);
@@ -144,10 +187,9 @@ public class TransferGuideService {
 
         g.setStatus(TransferGuideStatus.CANCELADO);
         g.setUpdatedAt(LocalDateTime.now());
+        auditLogService.record("GUIA_" + g.getStatus(), "Guía #" + g.getId() + " → " + g.getStatus());
         return toResponse(transferGuideRepository.save(g));
     }
-
-    // ── Helpers de stock ────────────────────────────────────────────────────
 
     private void deductStockFromOrigin(TransferGuide g) {
         Warehouse origin = g.getOriginWarehouse();
@@ -204,8 +246,6 @@ public class TransferGuideService {
         product.setStock(total != null ? total : 0);
         productRepository.save(product);
     }
-
-    // ── Utilidades ──────────────────────────────────────────────────────────
 
     private TransferGuide getOrThrow(Long id) {
         return transferGuideRepository.findById(id)

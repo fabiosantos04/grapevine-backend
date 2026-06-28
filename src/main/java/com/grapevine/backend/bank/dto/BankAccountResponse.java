@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 public class BankAccountResponse {
 
     private Long id;
+    private String accountName;
     private String bank;
     private String accountNumber;
     private AccountType type;

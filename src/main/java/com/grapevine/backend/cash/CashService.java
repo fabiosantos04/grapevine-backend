@@ -10,8 +10,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -83,6 +85,7 @@ public class CashService {
                 .amount(request.getAmount())
                 .receiptUrl(request.getReceiptUrl())
                 .status(status)
+                .affectsBalance(true)
                 .createdAt(LocalDateTime.now())
                 .cashRegister(cashRegister)
                 .build();
@@ -95,6 +98,26 @@ public class CashService {
                 saved.getType() + " S/ " + saved.getAmount() + " - " + saved.getDescription());
 
         return toMovementResponse(saved);
+    }
+
+    public void recordAutomaticExpense(BigDecimal amount, String description) {
+        Optional<CashRegister> openRegister = cashRegisterRepository.findByStatus(CashRegisterStatus.OPEN);
+        if (openRegister.isEmpty()) {
+            return;
+        }
+
+        CashMovement movement = CashMovement.builder()
+                .type(MovementType.EXPENSE)
+                .description(description)
+                .amount(amount)
+                .receiptUrl(null)
+                .status(MovementStatus.APPROVED)
+                .affectsBalance(false)
+                .createdAt(LocalDateTime.now())
+                .cashRegister(openRegister.get())
+                .build();
+
+        cashMovementRepository.save(movement);
     }
 
     public CashMovementResponse updateMovementStatus(Long id, MovementStatus status) {
@@ -130,6 +153,7 @@ public class CashService {
 
     private CashRegisterResponse mapResponse(CashRegister cashRegister) {
         List<CashMovementResponse> movements = cashRegister.getMovements().stream()
+                .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
                 .map(this::toMovementResponse)
                 .toList();
 
@@ -153,6 +177,7 @@ public class CashService {
                 .amount(m.getAmount())
                 .receiptUrl(m.getReceiptUrl())
                 .status(m.getStatus())
+                .affectsBalance(m.getAffectsBalance())
                 .createdAt(m.getCreatedAt())
                 .build();
     }

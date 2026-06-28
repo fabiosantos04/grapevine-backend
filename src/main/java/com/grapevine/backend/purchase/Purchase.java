@@ -42,6 +42,9 @@ public class Purchase {
 
     private LocalDateTime createdAt;
 
+    @Column(name = "payment_proof_url", columnDefinition = "TEXT")
+    private String paymentProofUrl;
+
     @OneToMany(mappedBy = "purchase", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PurchaseDetail> details = new ArrayList<>();
 }

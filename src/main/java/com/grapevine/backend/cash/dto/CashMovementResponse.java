@@ -18,5 +18,6 @@ public class CashMovementResponse {
     private BigDecimal amount;
     private String receiptUrl;
     private MovementStatus status;
+    private Boolean affectsBalance;
     private LocalDateTime createdAt;
 }

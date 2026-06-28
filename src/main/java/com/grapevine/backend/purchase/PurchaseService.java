@@ -1,7 +1,9 @@
 package com.grapevine.backend.purchase;
 
+import com.grapevine.backend.audit.AuditLogService;
 import com.grapevine.backend.bank.BankAccount;
 import com.grapevine.backend.bank.BankAccountRepository;
+import com.grapevine.backend.cash.CashService;
 import com.grapevine.backend.product.Product;
 import com.grapevine.backend.product.ProductRepository;
 import com.grapevine.backend.purchase.dto.*;
@@ -34,6 +36,8 @@ public class PurchaseService {
     private final BankAccountRepository    bankAccountRepository;
     private final WarehouseRepository      warehouseRepository;
     private final WarehouseStockRepository warehouseStockRepository;
+    private final CashService              cashService;
+    private final AuditLogService          auditLogService;
 
     public PurchaseResponse create(CreatePurchaseRequest request) {
         Supplier supplier = supplierRepository.findById(request.getSupplierId()).orElseThrow();
@@ -138,43 +142,80 @@ public class PurchaseService {
 
         validateTransition(purchase.getStatus(), newStatus);
 
-        if (newStatus == PurchaseStatus.RECEIVED) {
-
-            if (purchase.getWarehouse() == null) {
-                throw new RuntimeException("Debes asignar un almacén de destino antes de recibir la compra");
-            }
-
-            Warehouse warehouse = purchase.getWarehouse();
-
-            for (PurchaseDetail detail : purchase.getDetails()) {
-                Product product = detail.getProduct();
-
-                WarehouseStock ws = warehouseStockRepository
-                        .findByWarehouseAndProduct(warehouse, product)
-                        .orElse(WarehouseStock.builder()
-                                .warehouse(warehouse)
-                                .product(product)
-                                .stock(0)
-                                .build());
-
-                ws.setStock(ws.getStock() + detail.getQuantity());
-                warehouseStockRepository.save(ws);
-
-                Integer totalStock = warehouseStockRepository.sumStockByProduct(product);
-                product.setStock(totalStock != null ? totalStock : 0);
-                productRepository.save(product);
-            }
+        if (newStatus == PurchaseStatus.PAID) {
+            throw new RuntimeException("Usa el endpoint /pay con el comprobante de pago");
         }
 
-        if (newStatus == PurchaseStatus.PAID && purchase.getBankAccount() != null) {
+        if (newStatus == PurchaseStatus.RECEIVED) {
+            receiveIntoWarehouse(purchase);
+        }
+
+        purchase.setStatus(newStatus);
+        Purchase saved = purchaseRepository.save(purchase);
+
+        auditLogService.record("COMPRA_" + newStatus, "Compra #" + saved.getId() + " cambió a estado " + newStatus);
+
+        return toResponse(saved);
+    }
+
+    @Transactional
+    public PurchaseResponse pay(Long id, PayPurchaseRequest request) {
+        Purchase purchase = purchaseRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Compra no encontrada"));
+
+        validateTransition(purchase.getStatus(), PurchaseStatus.PAID);
+
+        if (request.getPaymentProofUrl() == null || request.getPaymentProofUrl().isBlank()) {
+            throw new RuntimeException("Debes adjuntar el comprobante de pago (imagen de transferencia o yape)");
+        }
+
+        if (purchase.getBankAccount() != null) {
             BankAccount account = purchase.getBankAccount();
             BigDecimal amountToDeduct = convertToAccountCurrency(purchase.getTotal(), account.getCurrency());
             account.setBalance(account.getBalance().subtract(amountToDeduct));
             bankAccountRepository.save(account);
         }
 
-        purchase.setStatus(newStatus);
-        return toResponse(purchaseRepository.save(purchase));
+        purchase.setStatus(PurchaseStatus.PAID);
+        purchase.setPaymentProofUrl(request.getPaymentProofUrl());
+        Purchase saved = purchaseRepository.save(purchase);
+
+        cashService.recordAutomaticExpense(
+                purchase.getTotal(),
+                "Pago a " + (purchase.getSupplier() != null ? purchase.getSupplier().getName() : "proveedor")
+                        + " — Compra #" + saved.getId() + " (no afecta efectivo, pagado por banco)"
+        );
+
+        auditLogService.record("COMPRA_PAID", "Compra #" + saved.getId() + " pagada con comprobante adjunto");
+
+        return toResponse(saved);
+    }
+
+    private void receiveIntoWarehouse(Purchase purchase) {
+        if (purchase.getWarehouse() == null) {
+            throw new RuntimeException("Debes asignar un almacén de destino antes de recibir la compra");
+        }
+
+        Warehouse warehouse = purchase.getWarehouse();
+
+        for (PurchaseDetail detail : purchase.getDetails()) {
+            Product product = detail.getProduct();
+
+            WarehouseStock ws = warehouseStockRepository
+                    .findByWarehouseAndProduct(warehouse, product)
+                    .orElse(WarehouseStock.builder()
+                            .warehouse(warehouse)
+                            .product(product)
+                            .stock(0)
+                            .build());
+
+            ws.setStock(ws.getStock() + detail.getQuantity());
+            warehouseStockRepository.save(ws);
+
+            Integer totalStock = warehouseStockRepository.sumStockByProduct(product);
+            product.setStock(totalStock != null ? totalStock : 0);
+            productRepository.save(product);
+        }
     }
 
     private BigDecimal convertToAccountCurrency(BigDecimal amountInSoles, String accountCurrency) {
@@ -216,6 +257,7 @@ public class PurchaseService {
                 .status(p.getStatus())
                 .total(p.getTotal())
                 .createdAt(p.getCreatedAt())
+                .paymentProofUrl(p.getPaymentProofUrl())
                 .items(p.getDetails() != null ? p.getDetails().stream()
                         .map(d -> PurchaseItemResponse.builder()
                                 .productName(d.getProduct().getName())

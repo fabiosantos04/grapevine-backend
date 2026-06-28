@@ -19,5 +19,6 @@ public class PurchaseResponse {
     private PurchaseStatus status;
     private BigDecimal total;
     private LocalDateTime createdAt;
+    private String paymentProofUrl;
     private List<PurchaseItemResponse> items;
 }

@@ -1,6 +1,7 @@
 package com.grapevine.backend.purchase;
 
 import com.grapevine.backend.purchase.dto.CreatePurchaseRequest;
+import com.grapevine.backend.purchase.dto.PayPurchaseRequest;
 import com.grapevine.backend.purchase.dto.PurchaseResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -53,8 +54,8 @@ public class PurchaseController {
 
     @PatchMapping("/{id}/pay")
     @PreAuthorize("hasAnyRole('ADMIN', 'SOFTWARE_ENGINEER')")
-    public PurchaseResponse pay(@PathVariable Long id) {
-        return purchaseService.updateStatus(id, PurchaseStatus.PAID);
+    public PurchaseResponse pay(@PathVariable Long id, @RequestBody PayPurchaseRequest request) {
+        return purchaseService.pay(id, request);
     }
 
     @PatchMapping("/{id}/cancel")

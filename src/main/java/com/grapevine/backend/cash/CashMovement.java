@@ -33,6 +33,9 @@ public class CashMovement {
     @Column(nullable = false)
     private MovementStatus status;
 
+    @Column(name = "affects_balance", nullable = false)
+    private Boolean affectsBalance;
+
     private LocalDateTime createdAt;
 
     @ManyToOne

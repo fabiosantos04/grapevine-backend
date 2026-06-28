@@ -1,5 +1,6 @@
 package com.grapevine.backend.auth;
 
+import com.grapevine.backend.audit.AuditLogService;
 import com.grapevine.backend.email.EmailService;
 import com.grapevine.backend.security.JwtService;
 import com.grapevine.backend.user.User;
@@ -19,6 +20,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService      jwtService;
     private final EmailService    emailService;
+    private final AuditLogService auditLogService;
 
     public LoginResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
@@ -30,6 +32,8 @@ public class AuthService {
 
         String token        = jwtService.generateToken(user.getEmail());
         String refreshToken = jwtService.generateRefreshToken(user.getEmail());
+
+        auditLogService.record("LOGIN", "Inicio de sesión: " + user.getEmail(), user);
 
         return LoginResponse.builder()
                 .token(token)

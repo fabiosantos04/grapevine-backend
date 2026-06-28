@@ -1,5 +1,6 @@
 package com.grapevine.backend.order;
 
+import com.grapevine.backend.audit.AuditLogService;
 import com.grapevine.backend.order.dto.CreateOrderItemRequest;
 import com.grapevine.backend.order.dto.CreateOrderRequest;
 import com.grapevine.backend.order.dto.OrderDetailResponse;
@@ -27,6 +28,7 @@ public class OrderService {
     private final ProductRepository        productRepository;
     private final WarehouseRepository      warehouseRepository;
     private final WarehouseStockRepository warehouseStockRepository;
+    private final AuditLogService          auditLogService;
 
     @Transactional
     public OrderResponse create(CreateOrderRequest request) {
@@ -89,6 +91,9 @@ public class OrderService {
 
         Order savedOrder = orderRepository.save(order);
 
+        auditLogService.record("VENTA_CREADA",
+                "Venta #" + savedOrder.getId() + " por S/ " + savedOrder.getTotal());
+
         return mapToResponse(savedOrder);
     }
 
@@ -150,7 +155,11 @@ public class OrderService {
         order.setCancelReason(reason);
         order.setCancelledAt(LocalDateTime.now());
 
-        return mapToResponse(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+
+        auditLogService.record("VENTA_ANULADA", "Venta #" + saved.getId() + " anulada: " + reason);
+
+        return mapToResponse(saved);
     }
 
     private OrderResponse mapToResponse(Order order) {

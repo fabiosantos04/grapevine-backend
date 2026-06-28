@@ -1,5 +1,6 @@
 package com.grapevine.backend.cash;
 
+import com.grapevine.backend.audit.AuditLogService;
 import com.grapevine.backend.bank.BankAccountRepository;
 import com.grapevine.backend.cash.dto.*;
 import com.grapevine.backend.user.Role;
@@ -19,6 +20,7 @@ public class CashService {
     private final CashRegisterRepository cashRegisterRepository;
     private final CashMovementRepository cashMovementRepository;
     private final BankAccountRepository  bankAccountRepository;
+    private final AuditLogService        auditLogService;
 
     public CashRegisterResponse open(OpenCashRegisterRequest request) {
         cashRegisterRepository.findByStatus(CashRegisterStatus.OPEN).ifPresent(cash -> {
@@ -32,7 +34,11 @@ public class CashService {
                 .openedAt(LocalDateTime.now())
                 .build();
 
-        return mapResponse(cashRegisterRepository.save(cashRegister));
+        CashRegister saved = cashRegisterRepository.save(cashRegister);
+
+        auditLogService.record("CAJA_ABIERTA", "Apertura de caja con S/ " + saved.getOpeningAmount());
+
+        return mapResponse(saved);
     }
 
     public CashRegisterResponse close(CloseCashRegisterRequest request) {
@@ -50,14 +56,17 @@ public class CashService {
             });
         }
 
-        return mapResponse(cashRegisterRepository.save(cashRegister));
+        CashRegister saved = cashRegisterRepository.save(cashRegister);
+
+        auditLogService.record("CAJA_CERRADA", "Cierre de caja con saldo S/ " + saved.getClosingAmount());
+
+        return mapResponse(saved);
     }
 
     public CashMovementResponse createMovement(CreateCashMovementRequest request) {
         CashRegister cashRegister = cashRegisterRepository.findByStatus(CashRegisterStatus.OPEN)
                 .orElseThrow(() -> new RuntimeException("No hay caja abierta"));
 
-        // Los egresos con comprobante quedan PENDING, el resto APPROVED
         MovementStatus status = (request.getType() == MovementType.EXPENSE && request.getReceiptUrl() != null && !request.getReceiptUrl().isBlank())
                 ? MovementStatus.PENDING
                 : MovementStatus.APPROVED;
@@ -82,6 +91,9 @@ public class CashService {
         cashRegister.getMovements().add(saved);
         cashRegisterRepository.save(cashRegister);
 
+        auditLogService.record("MOVIMIENTO_CREADO",
+                saved.getType() + " S/ " + saved.getAmount() + " - " + saved.getDescription());
+
         return toMovementResponse(saved);
     }
 
@@ -95,7 +107,11 @@ public class CashService {
                 .orElseThrow(() -> new RuntimeException("Movimiento no encontrado"));
 
         movement.setStatus(status);
-        return toMovementResponse(cashMovementRepository.save(movement));
+        CashMovement saved = cashMovementRepository.save(movement);
+
+        auditLogService.record("MOVIMIENTO_" + status, "Movimiento #" + saved.getId() + " " + status);
+
+        return toMovementResponse(saved);
     }
 
     public List<CashMovementResponse> getPendingMovements() {

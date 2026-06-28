@@ -4,6 +4,8 @@ import com.grapevine.backend.report.dto.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+
 @RestController
 @RequestMapping("/api/reports")
 @RequiredArgsConstructor
@@ -32,7 +34,10 @@ public class ReportController {
     }
 
     @GetMapping("/full")
-    public FullReportResponse full() {
-        return reportService.getFullReport();
+    public FullReportResponse full(@RequestParam(required = false) String start,
+                                   @RequestParam(required = false) String end) {
+        LocalDate s = (start != null && !start.isBlank()) ? LocalDate.parse(start) : null;
+        LocalDate e = (end != null && !end.isBlank()) ? LocalDate.parse(end) : null;
+        return reportService.getFullReport(s, e);
     }
 }

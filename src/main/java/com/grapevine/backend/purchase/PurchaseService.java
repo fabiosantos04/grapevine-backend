@@ -1,5 +1,6 @@
 package com.grapevine.backend.purchase;
 
+import com.grapevine.backend.audit.AuditLogService;
 import com.grapevine.backend.bank.BankAccount;
 import com.grapevine.backend.bank.BankAccountRepository;
 import com.grapevine.backend.product.Product;
@@ -24,6 +25,7 @@ public class PurchaseService {
     private final ProductRepository     productRepository;
     private final SupplierRepository    supplierRepository;
     private final BankAccountRepository bankAccountRepository;
+    private final AuditLogService       auditLogService;
 
     public PurchaseResponse create(CreatePurchaseRequest request) {
         Supplier supplier = supplierRepository.findById(request.getSupplierId()).orElseThrow();
@@ -58,7 +60,12 @@ public class PurchaseService {
         purchase.setDetails(details);
         purchase.setTotal(total);
 
-        return toResponse(purchaseRepository.save(purchase));
+        Purchase saved = purchaseRepository.save(purchase);
+
+        auditLogService.record("COMPRA_CREADA",
+                "Compra #" + saved.getId() + " a " + supplier.getName() + " por S/ " + saved.getTotal());
+
+        return toResponse(saved);
     }
 
     public PurchaseResponse update(Long id, CreatePurchaseRequest request) {
@@ -129,7 +136,12 @@ public class PurchaseService {
         }
 
         purchase.setStatus(newStatus);
-        return toResponse(purchaseRepository.save(purchase));
+        Purchase saved = purchaseRepository.save(purchase);
+
+        auditLogService.record("COMPRA_" + newStatus,
+                "Compra #" + saved.getId() + " cambió a estado " + newStatus);
+
+        return toResponse(saved);
     }
 
     private void validateTransition(PurchaseStatus current, PurchaseStatus next) {

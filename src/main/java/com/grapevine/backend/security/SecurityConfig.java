@@ -47,6 +47,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/users/**").hasAnyRole("ADMIN", "SOFTWARE_ENGINEER")
+                        .requestMatchers("/api/audit-logs/**").hasAnyRole("ADMIN", "SOFTWARE_ENGINEER")
                         .requestMatchers("/api/bank-accounts/**").hasAnyRole("ADMIN", "SOFTWARE_ENGINEER")
                         .requestMatchers("/api/reports/**").hasAnyRole("ADMIN", "CAJERO", "SOFTWARE_ENGINEER")
                         .requestMatchers("/api/purchases/**").hasAnyRole("ADMIN", "SOFTWARE_ENGINEER")

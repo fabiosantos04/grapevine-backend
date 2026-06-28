@@ -1,5 +1,6 @@
 package com.grapevine.backend.user;
 
+import com.grapevine.backend.audit.AuditLogService;
 import com.grapevine.backend.email.EmailService;
 import com.grapevine.backend.user.dto.CreateUserRequest;
 import com.grapevine.backend.user.dto.UpdateUserRequest;
@@ -19,6 +20,7 @@ public class UserService {
     private final UserRepository    userRepository;
     private final PasswordEncoder   passwordEncoder;
     private final EmailService      emailService;
+    private final AuditLogService   auditLogService;
 
     public UserResponse create(CreateUserRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
@@ -37,6 +39,9 @@ public class UserService {
                 .build();
 
         User saved = userRepository.save(user);
+
+        auditLogService.record("USUARIO_CREADO",
+                "Usuario creado: " + saved.getFullName() + " (" + saved.getRole() + ")");
 
         try {
             emailService.sendUserCredentials(saved.getEmail(), saved.getFullName(), generatedPassword);
@@ -59,7 +64,11 @@ public class UserService {
         if (request.getRole() != null) user.setRole(request.getRole());
         if (request.getEnabled() != null) user.setEnabled(request.getEnabled());
 
-        return toResponse(userRepository.save(user));
+        User saved = userRepository.save(user);
+
+        auditLogService.record("USUARIO_ACTUALIZADO", "Usuario actualizado: " + saved.getFullName());
+
+        return toResponse(saved);
     }
 
     private UserResponse toResponse(User u) {

@@ -80,14 +80,11 @@ public class AuthService {
                 .orElseThrow(() -> new RuntimeException("Email no registrado"));
 
         String newPassword = UUID.randomUUID().toString().substring(0, 8);
+
+        emailService.sendPasswordReset(email, user.getFullName(), newPassword);
+
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setMustChangePassword(true);
         userRepository.save(user);
-
-        try {
-            emailService.sendPasswordReset(email, user.getFullName(), newPassword);
-        } catch (Exception e) {
-            System.out.println("Error sending email: " + e.getMessage());
-        }
     }
 }

@@ -1,6 +1,7 @@
 package com.grapevine.backend.email;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -11,8 +12,12 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
+    @Value("${spring.mail.username}")
+    private String fromEmail;
+
     public void sendUserCredentials(String to, String fullName, String password) {
         SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromEmail);
         message.setTo(to);
         message.setSubject("Credenciales de acceso - Grapevine ERP");
         message.setText("""
@@ -34,6 +39,7 @@ public class EmailService {
 
     public void sendPasswordReset(String to, String fullName, String newPassword) {
         SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromEmail);
         message.setTo(to);
         message.setSubject("Restablecimiento de contraseña - Grapevine ERP");
         message.setText("""

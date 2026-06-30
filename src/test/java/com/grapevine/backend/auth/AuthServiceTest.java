@@ -5,6 +5,7 @@ import com.grapevine.backend.security.JwtService;
 import com.grapevine.backend.user.Role;
 import com.grapevine.backend.user.User;
 import com.grapevine.backend.user.UserRepository;
+import com.grapevine.backend.audit.AuditLogService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,6 +27,7 @@ class AuthServiceTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private JwtService      jwtService;
     @Mock private EmailService    emailService;
+    @Mock private com.grapevine.backend.audit.AuditLogService auditLogService;
 
     @InjectMocks
     private AuthService authService;

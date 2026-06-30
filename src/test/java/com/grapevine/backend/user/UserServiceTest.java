@@ -4,6 +4,7 @@ import com.grapevine.backend.email.EmailService;
 import com.grapevine.backend.user.dto.CreateUserRequest;
 import com.grapevine.backend.user.dto.UpdateUserRequest;
 import com.grapevine.backend.user.dto.UserResponse;
+import com.grapevine.backend.audit.AuditLogService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +26,7 @@ class UserServiceTest {
     @Mock private UserRepository  userRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private EmailService    emailService;
+    @Mock private com.grapevine.backend.audit.AuditLogService auditLogService;
 
     @InjectMocks
     private UserService userService;

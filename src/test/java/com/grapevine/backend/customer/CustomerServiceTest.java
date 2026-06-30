@@ -3,6 +3,7 @@ package com.grapevine.backend.customer;
 import com.grapevine.backend.customer.dto.CreateCustomerRequest;
 import com.grapevine.backend.customer.dto.CustomerResponse;
 import com.grapevine.backend.customer.dto.UpdateCustomerRequest;
+import com.grapevine.backend.audit.AuditLogService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +22,7 @@ import static org.mockito.Mockito.*;
 class CustomerServiceTest {
 
     @Mock private CustomerRepository customerRepository;
+    @Mock private com.grapevine.backend.audit.AuditLogService auditLogService;
 
     @InjectMocks
     private CustomerService customerService;

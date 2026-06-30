@@ -156,4 +156,129 @@ class CashServiceTest {
                 () -> cashService.close(new CloseCashRegisterRequest()));
         assertEquals("No hay caja abierta", ex.getMessage());
     }
+    @Test
+    void createMovement_ingreso_aumentaBalance() {
+        CreateCashMovementRequest request = new CreateCashMovementRequest();
+        request.setType(MovementType.INCOME);
+        request.setDescription("Venta al contado");
+        request.setAmount(new BigDecimal("200.00"));
+        request.setReceiptUrl(null);
+
+        CashMovement savedMovement = CashMovement.builder()
+                .id(1L)
+                .type(MovementType.INCOME)
+                .description("Venta al contado")
+                .amount(new BigDecimal("200.00"))
+                .status(MovementStatus.APPROVED)
+                .affectsBalance(true)
+                .createdAt(LocalDateTime.now())
+                .cashRegister(mockCashRegister)
+                .build();
+
+        when(cashRegisterRepository.findByStatus(CashRegisterStatus.OPEN))
+                .thenReturn(Optional.of(mockCashRegister));
+        when(cashMovementRepository.save(any(CashMovement.class))).thenReturn(savedMovement);
+        when(cashRegisterRepository.save(any(CashRegister.class))).thenReturn(mockCashRegister);
+
+        CashMovementResponse response = cashService.createMovement(request);
+
+        assertNotNull(response);
+        assertEquals(MovementType.INCOME, response.getType());
+        assertEquals(MovementStatus.APPROVED, response.getStatus());
+        // balance debe aumentar: 500 + 200 = 700
+        assertEquals(new BigDecimal("700.00"), mockCashRegister.getCurrentBalance());
+    }
+
+    @Test
+    void createMovement_gastoConComprobante_quedaPendiente() {
+        CreateCashMovementRequest request = new CreateCashMovementRequest();
+        request.setType(MovementType.EXPENSE);
+        request.setDescription("Compra de útiles");
+        request.setAmount(new BigDecimal("50.00"));
+        request.setReceiptUrl("https://comprobantes.com/recibo.pdf");
+
+        CashMovement savedMovement = CashMovement.builder()
+                .id(2L)
+                .type(MovementType.EXPENSE)
+                .description("Compra de útiles")
+                .amount(new BigDecimal("50.00"))
+                .receiptUrl("https://comprobantes.com/recibo.pdf")
+                .status(MovementStatus.PENDING)
+                .affectsBalance(true)
+                .createdAt(LocalDateTime.now())
+                .cashRegister(mockCashRegister)
+                .build();
+
+        when(cashRegisterRepository.findByStatus(CashRegisterStatus.OPEN))
+                .thenReturn(Optional.of(mockCashRegister));
+        when(cashMovementRepository.save(any(CashMovement.class))).thenReturn(savedMovement);
+        when(cashRegisterRepository.save(any(CashRegister.class))).thenReturn(mockCashRegister);
+
+        CashMovementResponse response = cashService.createMovement(request);
+
+        assertEquals(MovementStatus.PENDING, response.getStatus());
+    }
+
+    @Test
+    void createMovement_gastoSinComprobante_quedaAprobado() {
+        CreateCashMovementRequest request = new CreateCashMovementRequest();
+        request.setType(MovementType.EXPENSE);
+        request.setDescription("Gasto sin comprobante");
+        request.setAmount(new BigDecimal("30.00"));
+        request.setReceiptUrl(null);
+
+        CashMovement savedMovement = CashMovement.builder()
+                .id(3L)
+                .type(MovementType.EXPENSE)
+                .description("Gasto sin comprobante")
+                .amount(new BigDecimal("30.00"))
+                .status(MovementStatus.APPROVED)
+                .affectsBalance(true)
+                .createdAt(LocalDateTime.now())
+                .cashRegister(mockCashRegister)
+                .build();
+
+        when(cashRegisterRepository.findByStatus(CashRegisterStatus.OPEN))
+                .thenReturn(Optional.of(mockCashRegister));
+        when(cashMovementRepository.save(any(CashMovement.class))).thenReturn(savedMovement);
+        when(cashRegisterRepository.save(any(CashRegister.class))).thenReturn(mockCashRegister);
+
+        CashMovementResponse response = cashService.createMovement(request);
+
+        assertEquals(MovementStatus.APPROVED, response.getStatus());
+    }
+
+    @Test
+    void createMovement_noHayCajaAbierta_lanzaExcepcion() {
+        when(cashRegisterRepository.findByStatus(CashRegisterStatus.OPEN))
+                .thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> cashService.createMovement(new CreateCashMovementRequest()));
+        assertEquals("No hay caja abierta", ex.getMessage());
+    }
+
+    // --- GET CURRENT ---
+
+    @Test
+    void getCurrentCashRegister_cajaAbierta_retornaCaja() {
+        when(cashRegisterRepository.findByStatus(CashRegisterStatus.OPEN))
+                .thenReturn(Optional.of(mockCashRegister));
+
+        CashRegisterResponse response = cashService.getCurrentCashRegister();
+
+        assertNotNull(response);
+        assertEquals(CashRegisterStatus.OPEN, response.getStatus());
+        assertEquals(new BigDecimal("500.00"), response.getCurrentBalance());
+    }
+
+    @Test
+    void getCurrentCashRegister_noHayCaja_lanzaExcepcion() {
+        when(cashRegisterRepository.findByStatus(CashRegisterStatus.OPEN))
+                .thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> cashService.getCurrentCashRegister());
+        assertEquals("No hay caja abierta", ex.getMessage());
+    }
 }

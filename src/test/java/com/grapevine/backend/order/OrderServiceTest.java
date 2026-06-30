@@ -182,5 +182,122 @@ class OrderServiceTest {
                 () -> orderService.create(request));
         assertTrue(ex.getMessage().contains("no tiene stock en el almacén"));
     }
+    @Test
+    void findAll_retornaListaDeOrdenes() {
+        Order order = Order.builder()
+                .id(1L)
+                .customerName("Ana Torres")
+                .warehouse(mockWarehouse)
+                .status(OrderStatus.PAID)
+                .total(new BigDecimal("100.00"))
+                .createdAt(LocalDateTime.now())
+                .details(new ArrayList<>())
+                .build();
+
+        when(orderRepository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(order));
+
+        List<OrderResponse> result = orderService.findAll();
+
+        assertEquals(1, result.size());
+        assertEquals("Ana Torres", result.get(0).getCustomerName());
+    }
+
+    @Test
+    void findAll_sinOrdenes_retornaListaVacia() {
+        when(orderRepository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of());
+
+        assertTrue(orderService.findAll().isEmpty());
+    }
+
+    // --- FIND BY ID ---
+
+    @Test
+    void findById_ordenExiste_retornaOrderResponse() {
+        Order order = Order.builder()
+                .id(1L)
+                .customerName("Ana Torres")
+                .warehouse(mockWarehouse)
+                .status(OrderStatus.PAID)
+                .total(new BigDecimal("100.00"))
+                .createdAt(LocalDateTime.now())
+                .details(new ArrayList<>())
+                .build();
+
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+
+        OrderResponse response = orderService.findById(1L);
+
+        assertNotNull(response);
+        assertEquals(1L, response.getId());
+    }
+
+    @Test
+    void findById_ordenNoExiste_lanzaExcepcion() {
+        when(orderRepository.findById(99L)).thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> orderService.findById(99L));
+        assertEquals("Order not found", ex.getMessage());
+    }
+
+    // --- CANCEL ---
+
+    @Test
+    void cancel_ordenPagada_laAnula() {
+        OrderDetail detail = OrderDetail.builder()
+                .product(mockProduct)
+                .quantity(2)
+                .price(new BigDecimal("89.90"))
+                .subtotal(new BigDecimal("179.80"))
+                .build();
+
+        Order order = Order.builder()
+                .id(1L)
+                .customerName("Juan Pérez")
+                .warehouse(mockWarehouse)
+                .status(OrderStatus.PAID)
+                .total(new BigDecimal("179.80"))
+                .createdAt(LocalDateTime.now())
+                .details(List.of(detail))
+                .build();
+
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+        when(warehouseStockRepository.findByWarehouseAndProduct(mockWarehouse, mockProduct))
+                .thenReturn(Optional.of(mockStock));
+        when(warehouseStockRepository.sumStockByProduct(mockProduct)).thenReturn(52);
+        when(orderRepository.save(any(Order.class))).thenReturn(order);
+
+        OrderResponse response = orderService.cancel(1L, "Error de digitación");
+
+        assertEquals(OrderStatus.CANCELLED, order.getStatus());
+        assertEquals("Error de digitación", order.getCancelReason());
+        verify(warehouseStockRepository).save(mockStock);
+    }
+
+    @Test
+    void cancel_ordenYaAnulada_lanzaExcepcion() {
+        Order order = Order.builder()
+                .id(1L)
+                .status(OrderStatus.CANCELLED)
+                .warehouse(mockWarehouse)
+                .details(new ArrayList<>())
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> orderService.cancel(1L, "motivo"));
+        assertEquals("La venta ya está anulada", ex.getMessage());
+    }
+
+    @Test
+    void cancel_ordenNoExiste_lanzaExcepcion() {
+        when(orderRepository.findById(99L)).thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> orderService.cancel(99L, "motivo"));
+        assertEquals("Venta no encontrada", ex.getMessage());
+    }
 
 }

@@ -199,4 +199,64 @@ class InventoryServiceTest {
         verify(warehouseStockRepository).save(ws);
         verify(productRepository).save(mockProduct);
     }
+    @Test
+    void adjust_sinStockPrevioEnAlmacen_creaRegistroNuevo() {
+        AdjustStockRequest request = new AdjustStockRequest();
+        request.setProductId(1L);
+        request.setWarehouseId(1L);
+        request.setNewStock(20);
+        request.setReason("Primera carga");
+
+        InventoryAdjustment savedAdjustment = InventoryAdjustment.builder()
+                .id(2L)
+                .product(mockProduct)
+                .warehouse(mockWarehouse)
+                .previousStock(0)
+                .newStock(20)
+                .reason("Primera carga")
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        when(productRepository.findById(1L)).thenReturn(Optional.of(mockProduct));
+        when(warehouseRepository.findById(1L)).thenReturn(Optional.of(mockWarehouse));
+        when(warehouseStockRepository.findByWarehouseAndProduct(mockWarehouse, mockProduct))
+                .thenReturn(Optional.empty()); // no existe aún
+        when(warehouseStockRepository.sumStockByProduct(mockProduct)).thenReturn(20);
+        when(adjustmentRepository.save(any(InventoryAdjustment.class))).thenReturn(savedAdjustment);
+
+        InventoryAdjustmentResponse response = inventoryService.adjust(request);
+
+        assertEquals(0,  response.getPreviousStock());
+        assertEquals(20, response.getNewStock());
+        verify(warehouseStockRepository).save(any(WarehouseStock.class));
+    }
+
+    @Test
+    void adjust_productoNoExiste_lanzaExcepcion() {
+        AdjustStockRequest request = new AdjustStockRequest();
+        request.setProductId(99L);
+        request.setWarehouseId(1L);
+        request.setNewStock(10);
+
+        when(productRepository.findById(99L)).thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> inventoryService.adjust(request));
+        assertEquals("Producto no encontrado", ex.getMessage());
+    }
+
+    @Test
+    void adjust_almacenNoExiste_lanzaExcepcion() {
+        AdjustStockRequest request = new AdjustStockRequest();
+        request.setProductId(1L);
+        request.setWarehouseId(99L);
+        request.setNewStock(10);
+
+        when(productRepository.findById(1L)).thenReturn(Optional.of(mockProduct));
+        when(warehouseRepository.findById(99L)).thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> inventoryService.adjust(request));
+        assertEquals("Almacén no encontrado", ex.getMessage());
+    }
 }

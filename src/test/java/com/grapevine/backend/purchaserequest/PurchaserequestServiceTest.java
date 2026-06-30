@@ -187,4 +187,84 @@ class PurchaseRequestServiceTest {
         assertEquals(PurchaseRequestStatus.APPROVED, response.getStatus());
         verify(purchaseRequestRepository).save(request);
     }
+    @Test
+    void updateStatus_solicitudNoExiste_lanzaExcepcion() {
+        when(purchaseRequestRepository.findById(99L)).thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> purchaseRequestService.updateStatus(99L, PurchaseRequestStatus.APPROVED));
+        assertEquals("Solicitud no encontrada", ex.getMessage());
+    }
+
+    @Test
+    void updateStatus_rechazo_actualizaAEstadoRechazado() {
+        PurchaseRequest request = PurchaseRequest.builder()
+                .id(1L)
+                .product(mockProduct)
+                .requestedBy("Carlos Logística")
+                .quantity(20)
+                .status(PurchaseRequestStatus.PENDING)
+                .purchaseCreated(false)
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        PurchaseRequest saved = PurchaseRequest.builder()
+                .id(1L)
+                .product(mockProduct)
+                .requestedBy("Carlos Logística")
+                .quantity(20)
+                .status(PurchaseRequestStatus.REJECTED)
+                .purchaseCreated(false)
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        when(purchaseRequestRepository.findById(1L)).thenReturn(Optional.of(request));
+        when(purchaseRequestRepository.save(any(PurchaseRequest.class))).thenReturn(saved);
+
+        PurchaseRequestResponse response = purchaseRequestService.updateStatus(
+                1L, PurchaseRequestStatus.REJECTED);
+
+        assertEquals(PurchaseRequestStatus.REJECTED, response.getStatus());
+    }
+
+    // --- MARK PURCHASE CREATED ---
+
+    @Test
+    void markPurchaseCreated_solicitudExiste_marcaComoCreada() {
+        PurchaseRequest request = PurchaseRequest.builder()
+                .id(1L)
+                .product(mockProduct)
+                .requestedBy("Carlos Logística")
+                .quantity(20)
+                .status(PurchaseRequestStatus.APPROVED)
+                .purchaseCreated(false)
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        PurchaseRequest saved = PurchaseRequest.builder()
+                .id(1L)
+                .product(mockProduct)
+                .requestedBy("Carlos Logística")
+                .quantity(20)
+                .status(PurchaseRequestStatus.APPROVED)
+                .purchaseCreated(true)
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        when(purchaseRequestRepository.findById(1L)).thenReturn(Optional.of(request));
+        when(purchaseRequestRepository.save(any(PurchaseRequest.class))).thenReturn(saved);
+
+        PurchaseRequestResponse response = purchaseRequestService.markPurchaseCreated(1L);
+
+        assertTrue(response.getPurchaseCreated());
+    }
+
+    @Test
+    void markPurchaseCreated_solicitudNoExiste_lanzaExcepcion() {
+        when(purchaseRequestRepository.findById(99L)).thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> purchaseRequestService.markPurchaseCreated(99L));
+        assertEquals("Solicitud no encontrada", ex.getMessage());
+    }
 }
